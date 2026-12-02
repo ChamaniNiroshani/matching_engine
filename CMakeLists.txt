@@ -12,3 +12,10 @@ add_test(NAME matching COMMAND matching_tests)
 find_package(Threads REQUIRED)
 add_executable(concurrency_demo src/concurrency_demo.cpp)
 target_link_libraries(concurrency_demo PRIVATE Threads::Threads)
+
+add_executable(spsc_tests tests/spsc_tests.cpp)
+target_include_directories(spsc_tests PRIVATE src)
+target_link_libraries(spsc_tests PRIVATE Threads::Threads)
+add_test(NAME spsc COMMAND spsc_tests)
+# A broken queue tends to spin forever, so fail instead of hanging.
+set_tests_properties(spsc PROPERTIES TIMEOUT 60)
