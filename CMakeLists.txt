@@ -13,6 +13,11 @@ find_package(Threads REQUIRED)
 add_executable(concurrency_demo src/concurrency_demo.cpp)
 target_link_libraries(concurrency_demo PRIVATE Threads::Threads)
 
+add_executable(queue_benchmark src/queue_benchmark.cpp)
+target_include_directories(queue_benchmark PRIVATE src)
+target_link_libraries(queue_benchmark PRIVATE Threads::Threads)
+
+
 add_executable(spsc_tests tests/spsc_tests.cpp)
 target_include_directories(spsc_tests PRIVATE src)
 target_link_libraries(spsc_tests PRIVATE Threads::Threads)
