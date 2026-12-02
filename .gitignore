@@ -1,4 +1,12 @@
+# Build output
 build/
 build-release/
+
+# Compiled binaries from manual TSan / WSL runs
 demo_tsan
+spsc_tsan
+*.o
 *.exe
+
+# Personal notes, not part of the repo
+DECISIONS.md
