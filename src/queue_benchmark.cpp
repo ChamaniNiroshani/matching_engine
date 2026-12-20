@@ -35,21 +35,23 @@ Results benchmark(F&& fn, int warmup, int measure, int batch) {
     }
 
     std::sort(samples.begin(), samples.end());
-    auto pct = [&](double p) { return samples[static_cast<std::size_t>(p * (samples.size() - 1))]; };
+    auto pct = [&](double p) {
+        return samples[static_cast<std::size_t>(p * (samples.size() - 1))];
+    };
     double sum = 0;
     for (double s : samples) sum += s;
     return {pct(0.50), pct(0.99), pct(0.999), samples.back(), sum / samples.size()};
 }
 
 static void print(const char* name, const Results& r) {
-    std::printf("%-22s p50=%8.1f  p99=%8.1f  p99.9=%9.1f  max=%10.1f  mean=%8.1f (ns)\n",
-                name, r.p50, r.p99, r.p999, r.max, r.mean);
+    std::printf("%-22s p50=%8.1f  p99=%8.1f  p99.9=%9.1f  max=%10.1f  mean=%8.1f (ns)\n", name,
+                r.p50, r.p99, r.p999, r.max, r.mean);
 }
 
 int main() {
     constexpr int kWarmup = 100;
-    constexpr int kMeasure = 10000;  // samples
-    constexpr int kBatch = 1000;     // calls per sample
+    constexpr int kMeasure = 10000; // samples
+    constexpr int kBatch = 1000;    // calls per sample
 
     MutexQueue<int> mutexQueue;
     SpscRingBuffer<int, 1024> ringBuffer;
@@ -57,17 +59,21 @@ int main() {
     // Cost of the timing loop itself, to subtract mentally.
     auto clockOnly = benchmark([] {}, kWarmup, kMeasure, kBatch);
 
-    auto mutexResults = benchmark([&mutexQueue] {
-        mutexQueue.push(1);
-        auto v = mutexQueue.pop();
-        g_sink = v.value_or(0);
-    }, kWarmup, kMeasure, kBatch);
+    auto mutexResults = benchmark(
+        [&mutexQueue] {
+            mutexQueue.push(1);
+            auto v = mutexQueue.pop();
+            g_sink = v.value_or(0);
+        },
+        kWarmup, kMeasure, kBatch);
 
-    auto lockFreeResults = benchmark([&ringBuffer] {
-        ringBuffer.push(1);
-        auto v = ringBuffer.pop();
-        g_sink = v.value_or(0);
-    }, kWarmup, kMeasure, kBatch);
+    auto lockFreeResults = benchmark(
+        [&ringBuffer] {
+            ringBuffer.push(1);
+            auto v = ringBuffer.pop();
+            g_sink = v.value_or(0);
+        },
+        kWarmup, kMeasure, kBatch);
 
     std::printf("single-thread push+pop, %d samples\n", kMeasure);
     print("clock overhead", clockOnly);

@@ -4,15 +4,15 @@
 #include <iostream>
 
 int sharedData = 0;
-std::atomic<bool> ready{false};   // changed: plain bool → atomic<bool>
+std::atomic<bool> ready{false}; // changed: plain bool → atomic<bool>
 
 void producer() {
     sharedData = 42;
-    ready.store(true, std::memory_order_release);   // release
+    ready.store(true, std::memory_order_release); // release
 }
 
 void consumer() {
-    while (!ready.load(std::memory_order_acquire)) { }   // acquire
+    while (!ready.load(std::memory_order_acquire)) {} // acquire
     std::cout << "sharedData = " << sharedData << '\n';
 }
 

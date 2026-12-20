@@ -22,9 +22,7 @@ public:
 
         // acquire: pairs with the release in pop(), so the consumer has finished
         // moving out of a slot before we overwrite it.
-        if (nextHead == tail_.load(std::memory_order_acquire)) {
-            return false;
-        }
+        if (nextHead == tail_.load(std::memory_order_acquire)) { return false; }
 
         buffer_[head] = std::move(value);
 
@@ -39,9 +37,7 @@ public:
         const std::size_t tail = tail_.load(std::memory_order_relaxed);
 
         // acquire: pairs with the release in push(), so the slot contents are visible.
-        if (tail == head_.load(std::memory_order_acquire)) {
-            return std::nullopt;
-        }
+        if (tail == head_.load(std::memory_order_acquire)) { return std::nullopt; }
 
         std::optional<T> value{std::move(buffer_[tail])};
 
