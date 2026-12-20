@@ -65,6 +65,8 @@ TEST(SpscRingBufferTest, WorksWithMoveOnlyType) {
     EXPECT_TRUE(q.push(std::make_unique<int>(7)));
     auto v = q.pop();
     ASSERT_TRUE(v && *v);
+    // False positive: ASSERT_TRUE above returns early if v is empty, but the check cannot see that.
+    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(**v, 7);
 }
 

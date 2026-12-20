@@ -55,9 +55,9 @@ void OrderBook::addOrder(Order order) {
     // Step 7: rest whatever is left on its own side.
     if (order.quantity > 0) {
         if (order.isBuy) {
-            bids_[order.price].push_back(std::move(order));
+            bids_[order.price].push_back(order);
         } else {
-            asks_[order.price].push_back(std::move(order));
+            asks_[order.price].push_back(order);
         }
     }
 }
