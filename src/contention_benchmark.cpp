@@ -34,7 +34,9 @@ static void calibrate() {
     g_nsPerTick = std::chrono::duration<double, std::nano>(t1 - t0).count() / double(c1 - c0);
 }
 
-struct Item { std::uint64_t ts; };
+struct Item {
+    std::uint64_t ts;
+};
 
 // Pinning: producer and consumer each get their own physical core (on this i3-1305U,
 // logical 0/1 are SMT siblings of the P-core and 2..5 are separate E-cores).
@@ -68,9 +70,14 @@ constexpr bool kCanPin = false;
 #endif
 
 // Uniform helpers: SpscRingBuffer::push returns bool (retry when full), MutexQueue never fails.
-static bool tryPush(MutexQueue<Item>& q, Item v) { q.push(v); return true; }
+static bool tryPush(MutexQueue<Item>& q, Item v) {
+    q.push(v);
+    return true;
+}
 template <std::size_t N>
-static bool tryPush(SpscRingBuffer<Item, N>& q, Item v) { return q.push(v); }
+static bool tryPush(SpscRingBuffer<Item, N>& q, Item v) {
+    return q.push(v);
+}
 
 template <typename Q>
 double runThroughput(Q& q, std::uint64_t n) {
@@ -90,7 +97,9 @@ double runThroughput(Q& q, std::uint64_t n) {
     return n / secs / 1e6; // M items/s
 }
 
-struct Lat { double p50, p99, p999, max; };
+struct Lat {
+    double p50, p99, p999, max;
+};
 
 template <typename Q>
 Lat runLatency(Q& q, std::uint64_t n, double paceNs) {
@@ -142,18 +151,21 @@ int main() {
             auto rb = std::make_unique<SpscRingBuffer<Item, 1024>>();
             double m = runThroughput(mq, kThroughputN);
             double l = runThroughput(*rb, kThroughputN);
-            std::printf("  run %d: MutexQueue %7.2f M/s | SpscRingBuffer %7.2f M/s | %.1fx\n", r + 1, m, l, l / m);
+            std::printf("  run %d: MutexQueue %7.2f M/s | SpscRingBuffer %7.2f M/s | %.1fx\n",
+                        r + 1, m, l, l / m);
         }
 
-        std::printf("Enqueue->dequeue latency, paced 1 item / %.0f ns, %llu items (ns)\n",
-                    kPaceNs, (unsigned long long)kLatencyN);
+        std::printf("Enqueue->dequeue latency, paced 1 item / %.0f ns, %llu items (ns)\n", kPaceNs,
+                    (unsigned long long)kLatencyN);
         for (int r = 0; r < 3; ++r) {
             MutexQueue<Item> mq;
             auto rb = std::make_unique<SpscRingBuffer<Item, 1024>>();
             Lat m = runLatency(mq, kLatencyN, kPaceNs);
             Lat l = runLatency(*rb, kLatencyN, kPaceNs);
-            std::printf("  run %d MutexQueue     p50=%7.0f p99=%8.0f p99.9=%9.0f max=%10.0f\n", r + 1, m.p50, m.p99, m.p999, m.max);
-            std::printf("        SpscRingBuffer p50=%7.0f p99=%8.0f p99.9=%9.0f max=%10.0f\n", l.p50, l.p99, l.p999, l.max);
+            std::printf("  run %d MutexQueue     p50=%7.0f p99=%8.0f p99.9=%9.0f max=%10.0f\n",
+                        r + 1, m.p50, m.p99, m.p999, m.max);
+            std::printf("        SpscRingBuffer p50=%7.0f p99=%8.0f p99.9=%9.0f max=%10.0f\n",
+                        l.p50, l.p99, l.p999, l.max);
         }
     }
     return 0;

@@ -6,10 +6,11 @@
 #include <utility>
 
 void OrderBook::addOrder(Order order) {
-    // isfinite also rejects NaN, which "price <= 0" lets through and which would break map ordering.
+    // isfinite also rejects NaN, which "price <= 0" lets through and which would break map
+    // ordering.
     if (order.quantity <= 0 || !std::isfinite(order.price) || order.price <= 0) {
-        std::cerr << "REJECTED: order #" << order.id << ", qty " << order.quantity
-                  << " @ " << order.price << '\n';
+        std::cerr << "REJECTED: order #" << order.id << ", qty " << order.quantity << " @ "
+                  << order.price << '\n';
         return;
     }
 
@@ -21,9 +22,7 @@ void OrderBook::addOrder(Order order) {
             const double bestPrice = bestLevel->first;
 
             // Step 3: stop if the prices don't cross.
-            if (!crosses(bestPrice)) {
-                break;
-            }
+            if (!crosses(bestPrice)) { break; }
 
             // Step 4: trade with the oldest order at this price.
             auto& queue = bestLevel->second;
@@ -32,8 +31,8 @@ void OrderBook::addOrder(Order order) {
 
             const auto buyId = order.isBuy ? order.id : resting.id;
             const auto sellId = order.isBuy ? resting.id : order.id;
-            std::cout << "TRADE: buy #" << buyId << ", sell #" << sellId
-                      << ", qty " << tradeQuantity << " @ " << bestPrice << '\n';
+            std::cout << "TRADE: buy #" << buyId << ", sell #" << sellId << ", qty "
+                      << tradeQuantity << " @ " << bestPrice << '\n';
 
             order.quantity -= tradeQuantity;
             resting.quantity -= tradeQuantity;
@@ -41,9 +40,7 @@ void OrderBook::addOrder(Order order) {
             // Step 5: remove a filled order, and the price level if it is now empty.
             if (resting.quantity == 0) {
                 queue.pop_front(); // 'resting' is invalid after this line
-                if (queue.empty()) {
-                    oppositeBook.erase(bestLevel);
-                }
+                if (queue.empty()) { oppositeBook.erase(bestLevel); }
             }
         } // Step 6: repeat while quantity remains.
     };
