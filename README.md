@@ -56,13 +56,14 @@ builds it on Windows, and it needs an x86 CPU.)
 - **`matching`** ([tests/matching_tests.cpp](tests/matching_tests.cpp)): captures the trade output and compares it exactly. Covers resting orders, partial fills (both sides), time priority incl. a partially filled order keeping its place, multi-level price priority for bids and asks, and invalid orders (zero/negative quantity, zero/negative/NaN/infinite price) neither resting nor trading.
 - **`spsc`** ([tests/spsc_tests.cpp](tests/spsc_tests.cpp)): single-thread checks (empty, full at capacity-1, FIFO, index wrap-around, move-only type), then two-thread stress runs verifying order and integrity: 200k items at capacity 2, 10M items at capacity 1024, and 1M `std::string` items at capacity 8.
 
-**ThreadSanitizer:** CI builds and runs both tests under TSan, and under ASan + UBSan, on every
-push to `main` and every pull request. It was also run under WSL Ubuntu (TSan isn't supported under MinGW). Result: zero
-warnings across the full stress suite (200k items at capacity 2, 10M items at capacity 1024, 1M
-`std::string` items at capacity 8) — no data race reported on the head/tail atomics or on the
-`buffer_` slots they protect. The same process also caught a real, reproducible data race in an
-earlier non-atomic version of a shared-flag pattern used elsewhere in this project, so this is a clean run on code that has actually been exercised
-under a sanitizer, not just one that was never checked. To reproduce on Linux/WSL:
+**ThreadSanitizer:** CI builds and runs the tests under TSan, and under ASan + UBSan, on every
+push to `main` and every pull request. The SPSC queue runs clean under TSan.
+
+The one data race TSan did report was not in the queue: it was on the `ready` flag in
+[src/concurrency_demo.cpp](src/concurrency_demo.cpp) while that was still a plain `bool`. Switching
+it to `std::atomic<bool>` with a release store and an acquire load removed the race.
+
+To run the queue tests under TSan on Linux/WSL:
 
 ```sh
 g++ -std=c++20 -O1 -g -fsanitize=thread -Isrc tests/spsc_tests.cpp -o spsc_tsan -pthread && ./spsc_tsan
