@@ -1,6 +1,7 @@
 # Build output
 build/
 build-release/
+build-tsan/
 
 # Compiled binaries from manual TSan / WSL runs
 demo_tsan
