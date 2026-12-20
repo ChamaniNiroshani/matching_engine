@@ -31,8 +31,8 @@ add_executable(queue_benchmark src/queue_benchmark.cpp)
 target_include_directories(queue_benchmark PRIVATE src)
 target_link_libraries(queue_benchmark PRIVATE Threads::Threads)
 
-# Uses <windows.h>, <intrin.h> and rdtsc, so it only builds on Windows.
-if(WIN32)
+# Uses the x86 rdtsc instruction, so it is only built for x86.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|x86|i[3-6]86)$")
     add_executable(contention_benchmark src/contention_benchmark.cpp)
     target_include_directories(contention_benchmark PRIVATE src)
     target_link_libraries(contention_benchmark PRIVATE Threads::Threads)

@@ -3,6 +3,7 @@
 //  2) Latency: producer paces itself; each item carries its enqueue timestamp and the
 //     consumer computes (pop time - enqueue time). Uses rdtsc (steady_clock is 100 ns ticks
 //     here, too coarse), calibrated against steady_clock.
+// Needs an x86 CPU for rdtsc. Thread pinning is Windows-only.
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -10,8 +11,12 @@
 #include <memory>
 #include <thread>
 #include <vector>
+#ifdef _WIN32
 #include <intrin.h>
 #include <windows.h>
+#else
+#include <x86intrin.h>
+#endif
 
 #include "MutexQueue.h"
 #include "SpscRingBuffer.h"
@@ -37,6 +42,7 @@ static bool g_pin = false;
 constexpr int kProducerCpu = 2;
 constexpr int kConsumerCpu = 3;
 
+#ifdef _WIN32
 struct PinGuard {
     DWORD_PTR oldMask = 0;
     int oldPrio = 0;
@@ -53,6 +59,13 @@ struct PinGuard {
         SetThreadPriority(GetCurrentThread(), oldPrio);
     }
 };
+constexpr bool kCanPin = true;
+#else
+struct PinGuard {
+    explicit PinGuard(int) {}
+};
+constexpr bool kCanPin = false;
+#endif
 
 // Uniform helpers: SpscRingBuffer::push returns bool (retry when full), MutexQueue never fails.
 static bool tryPush(MutexQueue<Item>& q, Item v) { q.push(v); return true; }
@@ -118,6 +131,7 @@ int main() {
     std::printf("rdtsc: %.3f ns/tick\n", g_nsPerTick);
 
     for (bool pin : {false, true}) {
+        if (pin && !kCanPin) break;
         g_pin = pin;
         std::printf("\n===== %s =====\n",
                     pin ? "PINNED (producer cpu 2, consumer cpu 3, highest priority)" : "UNPINNED");
