@@ -84,3 +84,36 @@ TEST(SpscRingBufferTest, StressStrings) {
         return "order-number-with-a-long-payload-" + std::to_string(i);
     });
 }
+
+// Rule: order is preserved after the indices wrap around the buffer many times.
+TEST(SpscRingBufferTest, WrapsAroundManyTimes) {
+    SpscRingBuffer<int, 4> q;
+    for (int i = 0; i < 100; i += 2) {
+        ASSERT_TRUE(q.push(i));
+        ASSERT_TRUE(q.push(i + 1));
+        ASSERT_EQ(q.pop(), i);
+        ASSERT_EQ(q.pop(), i + 1);
+    }
+}
+
+// Rule: a drained queue reports empty and can be used again.
+TEST(SpscRingBufferTest, EmptyAgainAfterDraining) {
+    SpscRingBuffer<int, 4> q;
+    EXPECT_TRUE(q.push(1));
+    EXPECT_EQ(q.pop(), 1);
+    EXPECT_FALSE(q.pop());
+    EXPECT_TRUE(q.push(2));
+    EXPECT_EQ(q.pop(), 2);
+    EXPECT_FALSE(q.pop());
+}
+
+// Rule: a push that fails because the queue is full does not change what is queued.
+TEST(SpscRingBufferTest, FailedPushLeavesContentsUnchanged) {
+    SpscRingBuffer<int, 3> q;
+    EXPECT_TRUE(q.push(1));
+    EXPECT_TRUE(q.push(2));
+    EXPECT_FALSE(q.push(99));
+    EXPECT_EQ(q.pop(), 1);
+    EXPECT_EQ(q.pop(), 2);
+    EXPECT_FALSE(q.pop());
+}
