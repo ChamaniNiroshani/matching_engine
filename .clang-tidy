@@ -1,0 +1,14 @@
+---
+# clang-analyzer-optin.performance.Padding is off on purpose: SpscRingBuffer puts head_ and tail_
+# on separate cache lines with alignas(64) to avoid false sharing between the producer and consumer
+# threads. The extra padding that the check reports is what achieves that.
+Checks: >
+  -*,
+  bugprone-*,
+  concurrency-*,
+  performance-*,
+  clang-analyzer-*,
+  -bugprone-easily-swappable-parameters,
+  -clang-analyzer-optin.performance.Padding
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(src|tests)/.*'

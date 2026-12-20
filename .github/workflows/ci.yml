@@ -19,6 +19,22 @@ jobs:
       - name: Check formatting
         run: git ls-files '*.cpp' '*.h' | xargs "$(pipx environment --value PIPX_BIN_DIR)/clang-format" --dry-run --Werror
 
+  tidy:
+    name: clang-tidy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/googletest
+      - name: Install clang-tidy
+        run: pipx install --force clang-tidy==18.1.8
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=${{ github.workspace }}/.deps/googletest
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - name: Run clang-tidy
+        run: git ls-files '*.cpp' | xargs "$(pipx environment --value PIPX_BIN_DIR)/clang-tidy" -p build --quiet
+
   build-and-test:
     name: Build and test (${{ matrix.compiler }})
     runs-on: ubuntu-24.04
