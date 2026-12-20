@@ -94,7 +94,7 @@ double runThroughput(Q& q, std::uint64_t n) {
     }
     producer.join();
     double secs = std::chrono::duration<double>(Clock::now() - start).count();
-    return n / secs / 1e6; // M items/s
+    return static_cast<double>(n) / secs / 1e6; // M items/s
 }
 
 struct Lat {
@@ -127,7 +127,7 @@ Lat runLatency(Q& q, std::uint64_t n, double paceNs) {
     producer.join();
 
     std::sort(lat.begin(), lat.end());
-    auto pct = [&](double p) { return lat[std::size_t(p * (lat.size() - 1))]; };
+    auto pct = [&](double p) { return lat[std::size_t(p * static_cast<double>(lat.size() - 1))]; };
     return {pct(0.5), pct(0.99), pct(0.999), lat.back()};
 }
 

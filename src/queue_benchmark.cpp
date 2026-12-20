@@ -36,11 +36,12 @@ Results benchmark(F&& fn, int warmup, int measure, int batch) {
 
     std::sort(samples.begin(), samples.end());
     auto pct = [&](double p) {
-        return samples[static_cast<std::size_t>(p * (samples.size() - 1))];
+        return samples[static_cast<std::size_t>(p * static_cast<double>(samples.size() - 1))];
     };
     double sum = 0;
     for (double s : samples) sum += s;
-    return {pct(0.50), pct(0.99), pct(0.999), samples.back(), sum / samples.size()};
+    return {pct(0.50), pct(0.99), pct(0.999), samples.back(),
+            sum / static_cast<double>(samples.size())};
 }
 
 static void print(const char* name, const Results& r) {
