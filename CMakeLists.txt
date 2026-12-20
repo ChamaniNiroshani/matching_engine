@@ -3,10 +3,24 @@ project(MatchingEngine CXX)
 set(CMAKE_CXX_STANDARD 20)
 add_executable(engine src/main.cpp src/OrderBook.cpp)
 
+# GoogleTest, pinned to a release tag (CI reads the tag from this line).
+set(GTEST_TAG v1.18.0)
+include(FetchContent)
+FetchContent_Declare(googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG ${GTEST_TAG}
+    GIT_SHALLOW TRUE)
+set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
 enable_testing()
+include(GoogleTest)
+
 add_executable(matching_tests tests/matching_tests.cpp src/OrderBook.cpp)
 target_include_directories(matching_tests PRIVATE src)
-add_test(NAME matching COMMAND matching_tests)
+target_link_libraries(matching_tests PRIVATE GTest::gtest_main)
+gtest_discover_tests(matching_tests)
 
 # Concurrency demo: its own target (it has its own main), not a ctest test.
 find_package(Threads REQUIRED)
@@ -26,7 +40,6 @@ endif()
 
 add_executable(spsc_tests tests/spsc_tests.cpp)
 target_include_directories(spsc_tests PRIVATE src)
-target_link_libraries(spsc_tests PRIVATE Threads::Threads)
-add_test(NAME spsc COMMAND spsc_tests)
+target_link_libraries(spsc_tests PRIVATE GTest::gtest_main Threads::Threads)
 # A broken queue tends to spin forever, so fail instead of hanging.
-set_tests_properties(spsc PROPERTIES TIMEOUT 60)
+gtest_discover_tests(spsc_tests PROPERTIES TIMEOUT 60)
