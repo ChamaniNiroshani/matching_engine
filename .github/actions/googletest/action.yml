@@ -1,0 +1,22 @@
+name: Fetch GoogleTest
+description: Restore or clone the GoogleTest release pinned in CMakeLists.txt into .deps/googletest
+
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned tag
+      id: tag
+      shell: bash
+      run: echo "tag=$(sed -nE 's/^set\(GTEST_TAG (v[0-9.]+)\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+    - name: Cache GoogleTest
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: .deps/googletest
+        key: googletest-${{ steps.tag.outputs.tag }}
+    - name: Clone GoogleTest
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: >
+        git clone --depth 1 --branch "${{ steps.tag.outputs.tag }}"
+        https://github.com/google/googletest.git .deps/googletest
