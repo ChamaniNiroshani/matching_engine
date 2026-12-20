@@ -1,5 +1,7 @@
 # Matching Engine
 
+[![CI](https://github.com/ChamaniNiroshani/matching_engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ChamaniNiroshani/matching_engine/actions/workflows/ci.yml)
+
 A price-time priority limit-order matching engine in C++20, plus a lock-free
 single-producer/single-consumer (SPSC) ring buffer and benchmarks comparing it against a
 mutex-protected queue.
@@ -23,40 +25,44 @@ price are rejected.
 The order book and the queue are separate, independently tested pieces. The queue is **not**
 wired into `OrderBook` yet.
 
-## Build and run
+## Build & test
 
-Requires CMake >= 3.20 and a C++20 compiler (developed with MinGW-w64 GCC via MSYS2 UCRT64, Ninja).
+Requires CMake >= 3.20 and a C++20 compiler. On Ubuntu or WSL:
 
 ```sh
+sudo apt install build-essential cmake
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
 cmake --build build-release
+ctest --test-dir build-release --output-on-failure
 ```
+
+On Windows the project is developed with MinGW-w64 GCC via MSYS2 UCRT64 and Ninja; the same
+`cmake` and `ctest` commands apply. On WSL, use a different build directory from the Windows one
+(for example `-B build`), because a CMake cache cannot be shared between the two.
 
 Use a Release build for anything performance related.
 
 ```sh
 build-release/engine                 # tiny demo: one sell, one crossing buy
 build-release/queue_benchmark        # single-thread push+pop overhead
-build-release/contention_benchmark   # two-thread throughput and latency
+build-release/contention_benchmark   # two-thread throughput and latency (Windows only)
 ```
 
-(The contention benchmark uses `<intrin.h>`, `__rdtsc` and the Win32 affinity API, so it is x86 Windows only.)
+(The contention benchmark uses `<intrin.h>`, `__rdtsc` and the Win32 affinity API, so CMake only
+builds it on Windows, and it needs an x86 CPU.)
 
-## Testing
-
-```sh
-ctest --test-dir build-release --output-on-failure
-```
+### Tests
 
 - **`matching`** ([tests/matching_tests.cpp](tests/matching_tests.cpp)): captures the trade output and compares it exactly. Covers resting orders, partial fills (both sides), time priority incl. a partially filled order keeping its place, multi-level price priority for bids and asks, and invalid orders (zero/negative quantity, zero/negative/NaN/infinite price) neither resting nor trading.
 - **`spsc`** ([tests/spsc_tests.cpp](tests/spsc_tests.cpp)): single-thread checks (empty, full at capacity-1, FIFO, index wrap-around, move-only type), then two-thread stress runs verifying order and integrity: 200k items at capacity 2, 10M items at capacity 1024, and 1M `std::string` items at capacity 8.
 
-**ThreadSanitizer:** run under WSL Ubuntu (TSan isn't supported under MinGW). Result: zero
+**ThreadSanitizer:** CI builds and runs both tests under TSan, and under ASan + UBSan, on every
+push to `main` and every pull request. It was also run under WSL Ubuntu (TSan isn't supported under MinGW). Result: zero
 warnings across the full stress suite (200k items at capacity 2, 10M items at capacity 1024, 1M
 `std::string` items at capacity 8) — no data race reported on the head/tail atomics or on the
 `buffer_` slots they protect. The same process also caught a real, reproducible data race in an
 earlier non-atomic version of a shared-flag pattern used elsewhere in this project, so this is a clean run on code that has actually been exercised
-under a sanitizer, not just one that was never checked. To reproduce:
+under a sanitizer, not just one that was never checked. To reproduce on Linux/WSL:
 
 ```sh
 g++ -std=c++20 -O1 -g -fsanitize=thread -Isrc tests/spsc_tests.cpp -o spsc_tsan -pthread && ./spsc_tsan
