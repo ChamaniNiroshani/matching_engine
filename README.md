@@ -109,6 +109,7 @@ The three stress tests check that every value arrives once and in order.
 | Job | What it does |
 |---|---|
 | clang-format | Fails if C++ files do not match [.clang-format](.clang-format) (version 18.1.8) |
+| clang-tidy | `bugprone`, `performance`, `concurrency` and `clang-analyzer` checks from [.clang-tidy](.clang-tidy); any finding fails the job (version 18.1.8) |
 | Build and test (gcc, clang) | Release build of everything, then all tests. Benchmarks are built, not run |
 | ThreadSanitizer | All tests under TSan |
 | AddressSanitizer + UBSan | All tests under ASan and UBSan |
